@@ -1,0 +1,86 @@
+<ui:FluentWindow x:Class="RpcStudio.Views.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:vm="clr-namespace:RpcStudio.ViewModels"
+                 xmlns:views="clr-namespace:RpcStudio.Views"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 mc:Ignorable="d"
+                 d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
+                 Title="RPC Studio"
+                 Width="1180" Height="780" MinWidth="980" MinHeight="620"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica"
+                 WindowCornerPreference="Round"
+                 WindowStartupLocation="CenterScreen">
+
+    <ui:FluentWindow.Resources>
+        <DataTemplate DataType="{x:Type vm:EditorViewModel}">
+            <views:EditorView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ProfilesViewModel}">
+            <views:ProfilesView />
+        </DataTemplate>
+
+        <Style x:Key="NavButton" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="Appearance" Value="Transparent" />
+        </Style>
+    </ui:FluentWindow.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Title="RPC Studio" />
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Navigation latérale -->
+            <DockPanel Margin="12,8,12,16">
+                <StackPanel DockPanel.Dock="Bottom">
+                    <TextBlock Text="Dossier du selfbot" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,4" />
+                    <TextBlock Text="{Binding ProjectText}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <ui:Button Content="Changer de dossier" Icon="{ui:SymbolIcon Folder24}" Command="{Binding ChooseProjectCommand}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+
+                <StackPanel>
+                    <ui:Button Content="Éditeur" Icon="{ui:SymbolIcon PaintBrush24}" Command="{Binding ShowEditorCommand}">
+                        <ui:Button.Style>
+                            <Style TargetType="ui:Button" BasedOn="{StaticResource NavButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsEditor}" Value="True">
+                                        <Setter Property="Appearance" Value="Secondary" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ui:Button.Style>
+                    </ui:Button>
+                    <ui:Button Content="Profils" Icon="{ui:SymbolIcon Folder24}" Command="{Binding ShowProfilesCommand}">
+                        <ui:Button.Style>
+                            <Style TargetType="ui:Button" BasedOn="{StaticResource NavButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsProfiles}" Value="True">
+                                        <Setter Property="Appearance" Value="Secondary" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ui:Button.Style>
+                    </ui:Button>
+                </StackPanel>
+            </DockPanel>
+
+            <ContentControl Grid.Column="1" Content="{Binding Current}" Margin="0,8,24,16" />
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

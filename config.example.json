@@ -1,0 +1,86 @@
+{
+  "rpc": {
+    "enabled": false,
+    "applicationId": "",
+    "type": "PLAYING",
+    "name": "Mon activité",
+    "details": "",
+    "state": "",
+    "url": "https://www.twitch.tv/discord",
+    "largeImageUrl": "",
+    "largeImageText": "",
+    "smallImageUrl": "",
+    "smallImageText": "",
+    "buttons": [],
+    "status": "online",
+    "timestamps": {
+      "mode": "elapsed",
+      "elapsedOffsetSeconds": 0,
+      "start": "",
+      "end": ""
+    },
+    "party": {
+      "current": 0,
+      "max": 0
+    }
+  },
+  "afk": {
+    "message": "💤 Je suis actuellement AFK ({reason}) depuis {since}. Je te répondrai dès mon retour.",
+    "defaultReason": "indisponible",
+    "cooldownSeconds": 60,
+    "maxRepliesPerMinute": 5
+  },
+  "rateLimit": {
+    "deleteDelayMs": 1500,
+    "bulkDelayMs": 2000,
+    "minDelayMs": 600,
+    "jitterMs": 250,
+    "spamMinDelayMs": 2000,
+    "spamMaxCount": 30,
+    "fetchDelayMs": 1200
+  },
+  "users": {
+    "ignored": [],
+    "allowed": []
+  },
+  "traffic": {
+    "enabled": true,
+    "globalMinIntervalMs": 900,
+    "categoryMinIntervalMs": {
+      "respond": 400,
+      "edit": 1000,
+      "send": 1500,
+      "delete": 1200,
+      "react": 900,
+      "create": 1800,
+      "close": 1500
+    },
+    "readMinIntervalMs": 800,
+    "maxWritesPerMinute": 25,
+    "maxWritesPerHour": 600,
+    "maxReadsPerMinute": 40,
+    "maxWaitMs": 120000,
+    "rateLimitPauseMs": 15000,
+    "disabledCommands": []
+  },
+  "logging": {
+    "enabled": true,
+    "console": true,
+    "webhook": true,
+    "retentionDays": 30,
+    "messageScope": "dm",
+    "logOwnMessages": false,
+    "maxContentLength": 1500,
+    "categories": {
+      "presence": false
+    },
+    "ignoredGuilds": [],
+    "ignoredChannels": [],
+    "ignoredUsers": []
+  },
+  "autodelete": {
+    "seconds": 0,
+    "excludeCategories": []
+  },
+  "customAliases": {}
+}

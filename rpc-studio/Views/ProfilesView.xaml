@@ -1,0 +1,41 @@
+<UserControl x:Class="RpcStudio.Views.ProfilesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:RpcStudio.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ProfilesViewModel}">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Margin="0,0,0,16">
+            <TextBlock Text="Profils" FontSize="20" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding FolderText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,4,0,12" />
+            <StackPanel Orientation="Horizontal">
+                <ui:Button Content="Ouvrir dans l'éditeur" Icon="{ui:SymbolIcon Edit24}" Appearance="Primary"
+                           Command="{Binding OpenCommand}" Margin="0,0,8,0" />
+                <ui:Button Content="Dupliquer" Icon="{ui:SymbolIcon Copy24}" Command="{Binding DuplicateCommand}" Margin="0,0,8,0" />
+                <ui:Button Content="Supprimer" Icon="{ui:SymbolIcon Delete24}" Command="{Binding DeleteCommand}" Margin="0,0,8,0" />
+                <ui:Button Content="Actualiser" Icon="{ui:SymbolIcon ArrowClockwise24}" Command="{Binding RefreshCommand}" />
+            </StackPanel>
+        </StackPanel>
+
+        <ListBox Grid.Row="1" ItemsSource="{Binding Profiles}" SelectedItem="{Binding Selected}"
+                 AutomationProperties.Name="Liste des profils RPC"
+                 Visibility="{Binding IsEmpty, Converter={StaticResource InverseBool}}" />
+
+        <!-- État vide -->
+        <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="Aucun profil pour le moment" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+            <TextBlock Text="Crée une configuration dans l'éditeur, puis enregistre-la comme profil."
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,4,0,0" />
+        </StackPanel>
+    </Grid>
+</UserControl>

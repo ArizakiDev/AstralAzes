@@ -1,0 +1,288 @@
+<UserControl x:Class="RpcStudio.Views.EditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:RpcStudio.ViewModels"
+             xmlns:views="clr-namespace:RpcStudio.Views"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:EditorViewModel}">
+
+    <UserControl.Resources>
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+        <Style x:Key="Field" TargetType="StackPanel">
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <!-- Cadre de dépôt d'image : le contour passe à la couleur d'accent pendant un glisser-déposer -->
+        <Style x:Key="DropZone" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="10" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MinWidth="360" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="380" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Formulaire -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,8,0">
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Activité" Style="{StaticResource SectionTitle}" />
+
+                        <StackPanel Style="{StaticResource Field}">
+                            <TextBlock Text="ID d'application Discord" Style="{StaticResource FieldLabel}" />
+                            <ui:TextBox Text="{Binding ApplicationId, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="ex: 123456789012345678" />
+
+                            <!-- Jeu détecté à partir de l'ID : icône, nom, et raccourci pour l'utiliser comme titre -->
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0"
+                                        Visibility="{Binding ApplicationStatus, Converter={StaticResource NotEmptyToVisibility}}">
+                                <Image Width="28" Height="28" Margin="0,0,8,0" VerticalAlignment="Center"
+                                       Source="{Binding ApplicationIconUrl, Converter={StaticResource UrlToImage}}" />
+                                <TextBlock Text="{Binding ApplicationStatus}" VerticalAlignment="Center" />
+                                <ui:Button Content="Utiliser ce nom comme titre" Margin="12,0,0,0"
+                                           Command="{Binding UseApplicationNameCommand}"
+                                           Visibility="{Binding HasApplicationName, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+
+                            <TextBlock Text="Jeux récents (vérifiés)" Style="{StaticResource FieldLabel}" Margin="0,10,0,4" />
+                            <ComboBox ItemsSource="{Binding RecentApps}" SelectedItem="{Binding SelectedRecent}" HorizontalAlignment="Stretch" />
+                        </StackPanel>
+
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Type" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Statut du compte" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding Statuses}" SelectedItem="{Binding Status}" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Style="{StaticResource Field}">
+                            <TextBlock Text="Titre" Style="{StaticResource FieldLabel}" />
+                            <ui:TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="128" />
+                        </StackPanel>
+                        <StackPanel Style="{StaticResource Field}">
+                            <TextBlock Text="Détails (ligne 1)" Style="{StaticResource FieldLabel}" />
+                            <ui:TextBox Text="{Binding Details, UpdateSourceTrigger=PropertyChanged}" MaxLength="128" />
+                        </StackPanel>
+                        <StackPanel Style="{StaticResource Field}">
+                            <TextBlock Text="État (ligne 2)" Style="{StaticResource FieldLabel}" />
+                            <ui:TextBox Text="{Binding State, UpdateSourceTrigger=PropertyChanged}" MaxLength="128" />
+                        </StackPanel>
+                        <StackPanel Style="{StaticResource Field}"
+                                    Visibility="{Binding Type, Converter={StaticResource EqualsToVisibility}, ConverterParameter=STREAMING}">
+                            <TextBlock Text="URL du stream (Twitch / YouTube)" Style="{StaticResource FieldLabel}" />
+                            <ui:TextBox Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Groupe : taille actuelle" Style="{StaticResource FieldLabel}" />
+                                <ui:TextBox Text="{Binding PartyCurrent, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Groupe : taille max (0 = aucun)" Style="{StaticResource FieldLabel}" />
+                                <ui:TextBox Text="{Binding PartyMax, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Images" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Style="{StaticResource FieldLabel}" TextWrapping="Wrap" Margin="0,-6,0,12"
+                                   Text="Glisse une image dans un cadre, colle-la avec Ctrl+V, ou saisis une URL https. Les fichiers sont envoyés sur catbox.moe (gratuit, sans compte) : le lien est public pour qui l'a." />
+                        <ProgressBar IsIndeterminate="True" Margin="0,0,0,12"
+                                     Visibility="{Binding IsUploading, Converter={StaticResource BoolToVisibility}}" />
+
+                        <Border x:Name="LargeZone" Tag="Large" Style="{StaticResource DropZone}" AllowDrop="True"
+                                PreviewDragEnter="Zone_DragOver" PreviewDragOver="Zone_DragOver" PreviewDragLeave="Zone_DragLeave" PreviewDrop="Zone_Drop">
+                            <StackPanel>
+                                <TextBlock Text="Grande image" Style="{StaticResource FieldLabel}" />
+                                <ui:TextBox Text="{Binding LargeImageUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="https://... ou dépose / colle une image" />
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <ui:Button Content="Parcourir…" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding BrowseImageCommand}" CommandParameter="Large" />
+                                    <ui:Button Content="Coller" Icon="{ui:SymbolIcon ClipboardPaste24}" Command="{Binding PasteImageCommand}" CommandParameter="Large" Margin="8,0,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel Style="{StaticResource Field}">
+                            <TextBlock Text="Texte au survol de la grande image" Style="{StaticResource FieldLabel}" />
+                            <ui:TextBox Text="{Binding LargeImageText, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <Border x:Name="SmallZone" Tag="Small" Style="{StaticResource DropZone}" AllowDrop="True"
+                                PreviewDragEnter="Zone_DragOver" PreviewDragOver="Zone_DragOver" PreviewDragLeave="Zone_DragLeave" PreviewDrop="Zone_Drop">
+                            <StackPanel>
+                                <TextBlock Text="Petite image" Style="{StaticResource FieldLabel}" />
+                                <ui:TextBox Text="{Binding SmallImageUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="https://... ou dépose / colle une image" />
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <ui:Button Content="Parcourir…" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding BrowseImageCommand}" CommandParameter="Small" />
+                                    <ui:Button Content="Coller" Icon="{ui:SymbolIcon ClipboardPaste24}" Command="{Binding PasteImageCommand}" CommandParameter="Small" Margin="8,0,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel>
+                            <TextBlock Text="Texte au survol de la petite image" Style="{StaticResource FieldLabel}" />
+                            <ui:TextBox Text="{Binding SmallImageText, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Chronomètre" Style="{StaticResource SectionTitle}" />
+                        <StackPanel Style="{StaticResource Field}">
+                            <TextBlock Text="Mode" Style="{StaticResource FieldLabel}" />
+                            <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" HorizontalAlignment="Stretch" />
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding Mode, Converter={StaticResource EqualsToVisibility}, ConverterParameter=elapsed}">
+                            <TextBlock Text="Décalage initial (secondes)" Style="{StaticResource FieldLabel}" />
+                            <ui:TextBox Text="{Binding ElapsedOffsetSeconds, UpdateSourceTrigger=PropertyChanged}" />
+                            <ui:Button Content="Relancer le chronomètre" Command="{Binding RestartTimerCommand}" Margin="0,8,0,0" />
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding Mode, Converter={StaticResource EqualsToVisibility}, ConverterParameter=custom}">
+                            <StackPanel Style="{StaticResource Field}">
+                                <TextBlock Text="Début (ex: 2026-11-24T20:00:00)" Style="{StaticResource FieldLabel}" />
+                                <ui:TextBox Text="{Binding CustomStart, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Fin" Style="{StaticResource FieldLabel}" />
+                                <ui:TextBox Text="{Binding CustomEnd, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Boutons (2 maximum)" Style="{StaticResource SectionTitle}" />
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="2*" />
+                            </Grid.ColumnDefinitions>
+                            <ui:TextBox Text="{Binding Button1Label, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Libellé 1" MaxLength="32" />
+                            <ui:TextBox Grid.Column="2" Text="{Binding Button1Url, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="https://..." />
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="2*" />
+                            </Grid.ColumnDefinitions>
+                            <ui:TextBox Text="{Binding Button2Label, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Libellé 2" MaxLength="32" />
+                            <ui:TextBox Grid.Column="2" Text="{Binding Button2Url, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="https://..." />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Aperçu, validation, actions -->
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="Aperçu" Style="{StaticResource SectionTitle}" />
+                <views:ActivityPreview Margin="0,0,0,12" />
+
+                <ItemsControl ItemsSource="{Binding Issues}" Margin="0,0,0,12">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,4"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Enregistrer" Style="{StaticResource SectionTitle}" />
+                        <ui:TextBox Text="{Binding ProfileName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Nom du profil (ex: gaming)" Margin="0,0,0,8" />
+                        <CheckBox Content="Écraser aussi config.json à l'enregistrement (le selfbot l'applique tout de suite)"
+                                  IsChecked="{Binding AutoApply}" Margin="0,0,0,8" />
+                        <ui:Button Content="Enregistrer" Icon="{ui:SymbolIcon Save24}" Appearance="Primary"
+                                   Command="{Binding SaveProfileCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,8" />
+                        <ui:Button Content="Appliquer à config.json" Icon="{ui:SymbolIcon DocumentArrowRight24}"
+                                   Command="{Binding ApplyToConfigCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,8" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <ui:Button Content="Importer config.json" Command="{Binding ImportFromConfigCommand}" HorizontalAlignment="Stretch" />
+                            <ui:Button Grid.Column="2" Content="Nouveau" Command="{Binding NewCommand}" HorizontalAlignment="Stretch" />
+                        </Grid>
+                        <TextBlock Text="{Binding Feedback}" TextWrapping="Wrap" Margin="0,12,0,0"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Visibility="{Binding Feedback, Converter={StaticResource NotEmptyToVisibility}}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="JSON" Style="{StaticResource SectionTitle}" />
+                        <TextBox Text="{Binding Json, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                                 TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" MaxHeight="220"
+                                 VerticalScrollBarVisibility="Auto" AcceptsReturn="True"
+                                 AutomationProperties.Name="Configuration JSON générée" />
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <ui:Button Content="Copier" Command="{Binding CopyJsonCommand}" HorizontalAlignment="Stretch" />
+                            <ui:Button Grid.Column="2" Content="Exporter" Command="{Binding ExportFileCommand}" HorizontalAlignment="Stretch" />
+                            <ui:Button Grid.Column="4" Content="Importer" Command="{Binding ImportFileCommand}" HorizontalAlignment="Stretch" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

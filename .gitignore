@@ -1,0 +1,19 @@
+node_modules/
+.env
+config.json
+config.json.bak
+*.bak
+
+# données locales
+backups/*
+exports/*
+data/*
+rpc-profiles/*
+logs/
+!.gitkeep
+
+# RPC Studio
+rpc-studio/bin/
+rpc-studio/obj/
+rpc-studio/dist/
+.vs/

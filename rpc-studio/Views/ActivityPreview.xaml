@@ -1,0 +1,112 @@
+<UserControl x:Class="RpcStudio.Views.ActivityPreview"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:RpcStudio.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:EditorViewModel}">
+
+    <UserControl.Resources>
+        <Style x:Key="PreviewText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource PreviewTextBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style x:Key="PreviewMuted" TargetType="TextBlock" BasedOn="{StaticResource PreviewText}">
+            <Setter Property="Foreground" Value="{StaticResource PreviewMutedBrush}" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+    </UserControl.Resources>
+
+    <Border Background="{StaticResource PreviewCardBrush}"
+            BorderBrush="{StaticResource PreviewCardBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource CardRadius}"
+            Padding="16"
+            AutomationProperties.Name="Aperçu de la Rich Presence">
+        <StackPanel>
+            <Grid Margin="0,0,0,12">
+                <TextBlock Text="{Binding Header}" Style="{StaticResource PreviewText}" FontWeight="SemiBold" />
+                <Border HorizontalAlignment="Right" Width="12" Height="12" CornerRadius="6" ToolTip="{Binding Status}">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{StaticResource StatusOnlineBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Status}" Value="idle">
+                                    <Setter Property="Background" Value="{StaticResource StatusIdleBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Status}" Value="dnd">
+                                    <Setter Property="Background" Value="{StaticResource StatusDndBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Status}" Value="invisible">
+                                    <Setter Property="Background" Value="{StaticResource StatusOfflineBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                </Border>
+            </Grid>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Images : grande + petite en superposition -->
+                <Grid Width="80" Height="80" Margin="0,0,12,0" VerticalAlignment="Top">
+                    <Border Background="{StaticResource PreviewImageBackdropBrush}" CornerRadius="{StaticResource ImageRadius}">
+                        <Border CornerRadius="{StaticResource ImageRadius}">
+                            <Border.Background>
+                                <ImageBrush Stretch="UniformToFill"
+                                            ImageSource="{Binding LargeImageUrl, Converter={StaticResource UrlToImage}}" />
+                            </Border.Background>
+                        </Border>
+                    </Border>
+                    <Border Width="28" Height="28" CornerRadius="14" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                            Margin="0,0,-6,-6" Background="{StaticResource PreviewCardBrush}" Padding="2"
+                            Visibility="{Binding HasSmallImage, Converter={StaticResource BoolToVisibility}}">
+                        <Border CornerRadius="12" Background="{StaticResource PreviewImageBackdropBrush}">
+                            <Border CornerRadius="12">
+                                <Border.Background>
+                                    <ImageBrush Stretch="UniformToFill"
+                                                ImageSource="{Binding SmallImageUrl, Converter={StaticResource UrlToImage}}" />
+                                </Border.Background>
+                            </Border>
+                        </Border>
+                    </Border>
+                </Grid>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource PreviewText}" FontWeight="Bold" FontSize="15" />
+                    <TextBlock Text="{Binding Details}" Style="{StaticResource PreviewMuted}"
+                               Visibility="{Binding HasDetails, Converter={StaticResource BoolToVisibility}}" />
+                    <StackPanel Orientation="Horizontal"
+                                Visibility="{Binding HasState, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="{Binding State}" Style="{StaticResource PreviewMuted}" />
+                        <TextBlock Text="{Binding PartyText}" Style="{StaticResource PreviewMuted}" Margin="4,0,0,0"
+                                   Visibility="{Binding HasParty, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0"
+                                Visibility="{Binding HasTime, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="●" Foreground="{StaticResource PreviewAccentBrush}" FontSize="9" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBlock Text="{Binding TimeText}" Style="{StaticResource PreviewText}"
+                                   Foreground="{StaticResource PreviewAccentBrush}" FontSize="12" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+
+            <!-- Boutons -->
+            <StackPanel Margin="0,12,0,0" Visibility="{Binding HasButtons, Converter={StaticResource BoolToVisibility}}">
+                <Border CornerRadius="4" Background="{StaticResource PreviewButtonBrush}" Padding="12,8" Margin="0,0,0,6"
+                        Visibility="{Binding HasButton1, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding Button1Label}" Style="{StaticResource PreviewText}" HorizontalAlignment="Center" FontWeight="SemiBold" />
+                </Border>
+                <Border CornerRadius="4" Background="{StaticResource PreviewButtonBrush}" Padding="12,8"
+                        Visibility="{Binding HasButton2, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding Button2Label}" Style="{StaticResource PreviewText}" HorizontalAlignment="Center" FontWeight="SemiBold" />
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>
