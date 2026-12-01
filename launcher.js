@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
 const { spawn, spawnSync } = require('child_process');
+const updater = require('./utils/updater');
 
 const ROOT = __dirname;
 const ENV_PATH = path.join(ROOT, '.env');
@@ -389,6 +390,15 @@ let accountInfo = null;
 // Alertes de changement détectées pendant cette session (ex. chute du nombre d'amis).
 const changeAlerts = [];
 
+// Résultat de la recherche de mise à jour (rempli en arrière-plan) : { current, latest, newer } ou { erreur }
+let versionInfo = null;
+
+function versionLine() {
+  const cur = updater.currentVersion();
+  if (versionInfo && versionInfo.newer) return `  Version ${cur} ${yellow('· ' + versionInfo.latest + ' disponible (option 14)')}`;
+  return gray(`  Version ${cur}${versionInfo && !versionInfo.erreur ? ' (à jour)' : ''}`);
+}
+
 const readJson = (p, def) => {
   try {
     return JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -642,12 +652,38 @@ async function toggleSafeMode() {
 
 const git = (...args) => spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' });
 
-async function updateProject() {
-  banner();
-  if (!fs.existsSync(path.join(ROOT, '.git')) || git('--version').status !== 0) {
-    console.log(red('  ✖ Dossier non géré par git (ou git introuvable) : mise à jour impossible.'));
+// Mise à jour par les releases GitHub (installation sans git, par exemple depuis un zip)
+async function updateFromRelease() {
+  console.log(gray('  Dossier sans git : mise à jour par les releases GitHub.\n'));
+  let info;
+  try {
+    info = await updater.checkLatest(readConfig().update && readConfig().update.repo);
+  } catch (err) {
+    console.log(red('  ✖ ' + err.message));
     return pause();
   }
+  console.log(`  Installée : ${cyan(info.current)}   Dernière : ${cyan(info.latest)}\n`);
+  if (!info.newer) {
+    console.log(green('  ✔ Déjà à jour.'));
+    return pause();
+  }
+  if (info.notes.trim()) console.log(gray(info.notes.trim().slice(0, 600).replace(/^/gm, '    ')) + '\n');
+  if ((await ask('  Installer la version ' + info.latest + ' ? Tes fichiers .env, config.json et data/ ne sont pas touchés. (o/N) ')).toLowerCase() !== 'o') return;
+  try {
+    const bilan = await updater.install(info, (e) => console.log(gray('  • ' + e)));
+    versionInfo = null;
+    console.log(green(`\n  ✔ Version ${bilan.version} installée`) + gray(` (${bilan.remplaces} fichier(s) remplacé(s), ${bilan.nouveaux} nouveau(x), ${bilan.clesDeConfigAjoutees} clé(s) de config ajoutée(s), dépendances : ${bilan.npm})`));
+    console.log(gray('  Anciens fichiers : ' + path.relative(ROOT, bilan.sauvegarde)));
+    console.log(gray('  Relance le launcher pour utiliser la nouvelle version.'));
+  } catch (err) {
+    console.log(red('\n  ✖ Mise à jour impossible, rien n\'a été cassé : ' + err.message));
+  }
+  return pause();
+}
+
+async function updateProject() {
+  banner();
+  if (!fs.existsSync(path.join(ROOT, '.git')) || git('--version').status !== 0) return updateFromRelease();
   const branche = git('rev-parse', '--abbrev-ref', 'HEAD').stdout.trim();
   const ancien = git('rev-parse', 'HEAD').stdout.trim();
   const sale = git('status', '--porcelain').stdout.trim();
@@ -786,6 +822,7 @@ async function main() {
 
   // Relevé du compte en tâche de fond : le menu s'affiche sans bloquer longtemps sur le réseau
   fetchAccount().then((r) => { accountInfo = r; });
+  updater.checkLatest(readConfig().update && readConfig().update.repo).then((r) => { versionInfo = r; }).catch((e) => { versionInfo = { erreur: e.message }; });
   let premier = true;
 
   for (;;) {
@@ -796,6 +833,7 @@ async function main() {
       banner();
     }
     console.log(accountPanel());
+    console.log(versionLine());
     const env = readEnv();
     const cfg = readConfig();
     console.log(`  Token : ${mask(env.TOKEN)}   Préfixe : ${cyan(env.PREFIX || '+')}   RPC : ${cfg.rpc && cfg.rpc.enabled ? green('on') : gray('off')}\n`);

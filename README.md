@@ -28,6 +28,16 @@ Il faut Node.js 18 ou plus.
 
 Le "score de confiance" affiché est une estimation calculée en local (ancienneté, e-mail et téléphone vérifiés, 2FA, Nitro, amis, serveurs). Discord ne donne aucun score de ce genre.
 
+## Mises à jour
+
+Les versions sont publiées dans les [releases](../../releases) du dépôt. Le bot vérifie au démarrage s'il y en a une nouvelle (désactivable avec `update.checkOnStart` dans `config.json`).
+
+- `+update` affiche la version installée et la dernière disponible, `+update notes` les nouveautés.
+- `+update install` télécharge la release, remplace les fichiers du bot puis redémarre.
+- Le launcher fait la même chose (option 14) : `git pull` si le dossier est un dépôt git, sinon par les releases.
+
+Ne sont jamais touchés : `.env`, `config.json`, `data/`, `logs/`, `backups/`, `exports/`, `rpc-profiles/`. Les fichiers remplacés sont copiés dans `backups/pre-update-<ancienne version>/`, les nouvelles clés de config sont ajoutées sans modifier tes valeurs (copie dans `config.json.bak`), et `npm install` est relancé si les dépendances changent.
+
 ## Utilisation
 
 Le préfixe par défaut est `+`. Seul le compte connecté peut lancer des commandes.
@@ -53,7 +63,7 @@ Les logs sont écrits dans `logs/<catégorie>/AAAA-MM-JJ.jsonl`, réglés par la
 
 ## RPC Studio
 
-Un éditeur de Rich Presence en C# / WPF (SDK .NET nécessaire pour compiler). Compilation avec `rpc-studio\build.bat`, le programme arrive dans `rpc-studio\dist\RpcStudio.exe`. Le launcher peut aussi l'ouvrir.
+Un éditeur de Rich Presence en C# / WPF. Il existe un `RpcStudio.zip` déjà compilé dans les releases (il faut le runtime .NET 10 Desktop). Pour le compiler soi-même, le SDK .NET est nécessaire : `rpc-studio\build.bat`, le programme arrive dans `rpc-studio\dist\RpcStudio.exe`. Le launcher peut aussi l'ouvrir.
 
 - Aperçu en direct de la carte, validation des limites de Discord.
 - L'ID d'application est vérifié auprès de Discord, qui renvoie le nom et l'icône du jeu. Les derniers jeux utilisés sont gardés.

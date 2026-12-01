@@ -82,5 +82,9 @@
     "seconds": 0,
     "excludeCategories": []
   },
-  "customAliases": {}
+  "customAliases": {},
+  "update": {
+    "checkOnStart": true,
+    "repo": "ArizakiDev/AstralAzes"
+  }
 }

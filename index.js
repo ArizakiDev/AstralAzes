@@ -21,6 +21,7 @@ const { effectiveTraffic } = require('./utils/safemode');
 const { audit } = require('./utils/audit');
 const triggers = require('./utils/triggers');
 const games = require('./utils/games');
+const updater = require('./utils/updater');
 
 // Vérification de l'environnement
 
@@ -144,6 +145,16 @@ client.once('ready', async () => {
   }
 
   watchRpcConfig();
+
+  // Nouvelle version disponible ? (désactivable : config.update.checkOnStart = false)
+  const maj = config.update || {};
+  if (maj.checkOnStart !== false) {
+    updater.checkLatest(maj.repo).then((info) => {
+      if (!info.newer) return;
+      log.warn(`Nouvelle version ${info.latest} disponible (installée : ${info.current}). Tape ${client.prefix}update install.`);
+      sendWebhook(`⬆ Nouvelle version ${info.latest} disponible (installée : ${info.current})`);
+    }).catch(() => {}); // pas de release ou pas de réseau : sans importance au démarrage
+  }
 
   logger.write('system', `Démarrage : ${client.user.tag} (${client.guilds.cache.size} serveurs, ${total} commandes)`, { userId: client.user.id }, { quiet: true });
   sendWebhook(`✅ Selfbot démarré : ${client.user.tag}`);
