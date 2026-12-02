@@ -147,7 +147,17 @@ const kv = (key, value, width = 16) =>
   `${A.cyan}${String(key).padEnd(width)}${A.gray}: ${A.white}${value}${A.reset}`;
 
 // Titre coloré pour un bloc ansi.
-const title = (text) => `${A.bold}${A.pink}═══ ${text} ═══${A.reset}`;
+// Couleur d'accent des titres (commande theme)
+const THEMES = { rose: 'pink', pink: 'pink', cyan: 'cyan', vert: 'green', green: 'green', jaune: 'yellow', yellow: 'yellow', rouge: 'red', red: 'red', bleu: 'blue', blue: 'blue', blanc: 'white', white: 'white' };
+let accent = A.pink;
+function setTheme(nom) {
+  const couleur = THEMES[String(nom || '').toLowerCase()];
+  if (!couleur) return false;
+  accent = A[couleur];
+  return true;
+}
+
+const title = (text) => `${A.bold}${accent}═══ ${text} ═══${A.reset}`;
 
 // Tronque un contenu à `max` caractères en refermant proprement un bloc de code.
 function truncate(text, max = 1990) {
@@ -208,6 +218,8 @@ module.exports = {
   yamlBlock,
   kv,
   title,
+  setTheme,
+  THEMES,
   truncate,
   respond,
   formatDuration,

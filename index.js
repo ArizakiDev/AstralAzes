@@ -13,7 +13,7 @@ if (!fs.existsSync(path.join(__dirname, 'config.json'))) {
 
 const { Client, Collection } = require('discord.js-selfbot-v13');
 const config = require('./config.json');
-const { log, sleep, jitterDelay, sendWebhook, moment, ActionQueue } = require('./utils/helpers');
+const { log, sleep, jitterDelay, sendWebhook, moment, ActionQueue, setTheme } = require('./utils/helpers');
 const { TrafficGovernor } = require('./utils/governor');
 const { applyRpc, clearRpc } = require('./utils/rpc');
 const logger = require('./utils/logger');
@@ -22,6 +22,9 @@ const { audit } = require('./utils/audit');
 const triggers = require('./utils/triggers');
 const games = require('./utils/games');
 const updater = require('./utils/updater');
+const usage = require('./utils/usage');
+const afkState = require('./utils/afk');
+const { closest } = require('./utils/suggest');
 
 // Vérification de l'environnement
 
@@ -51,6 +54,7 @@ ActionQueue.governor = client.governor;
 
 // Logs persistants (dossier logs/) + écouteurs d'événements : voir utils/logger.js et utils/loggers.js
 logger.init(config.logging);
+if (config.theme) setTheme(config.theme);
 require('./utils/loggers').register(client);
 triggers.registerPresence(client);
 
@@ -62,8 +66,23 @@ client.state = {
   afk: { active: false, reason: null, since: null, cooldowns: new Map() },
   spam: { active: false, stop: false },
   mentions: [], // dernières mentions reçues (commande `mentions`)
-  reminders: new Map() // rappels actifs (commande `remind`)
+  reminders: new Map(), // rappels actifs (commande `remind`)
+  botSent: new Set() // IDs des messages envoyés par le bot lui-même
 };
+
+// Messages envoyés par le bot lui-même (via le régulateur) : ils ne doivent pas compter comme des messages écrits par toi.
+const planifier = client.governor.schedule.bind(client.governor);
+client.governor.schedule = (categorie, fn) =>
+  planifier(categorie, fn).then((res) => {
+    if ((categorie === 'send' || categorie === 'respond') && res && res.id) {
+      client.state.botSent.add(res.id);
+      if (client.state.botSent.size > 300) client.state.botSent.delete(client.state.botSent.values().next().value);
+    }
+    return res;
+  });
+
+// Reprend l'AFK là où il en était après un redémarrage
+if (afkState.load(client.state.afk)) log.info(`Mode AFK repris (${client.state.afk.reason}).`);
 
 // Ajoute une entrée en tête d'une liste par salon en respectant la limite.
 function pushLimited(map, channelId, entry) {
@@ -255,11 +274,21 @@ client.on('messageCreate', async (message) => {
     const isCommand = message.content.startsWith(P);
     const afk = client.state.afk;
 
-    // Désactivation automatique de l'AFK dès que j'écris (sauf pour la commande afk elle-même)
-    if (afk.active && !(isCommand && /^afk(\s|$)/i.test(message.content.slice(P.length)))) {
-      afk.active = false;
-      afk.cooldowns.clear();
-      log.event('Mode AFK désactivé automatiquement (message envoyé).');
+    // L'AFK se coupe quand tu écris un message normal. Ne comptent pas :
+    // - la commande afk ; les autres commandes aussi, sauf si afk.disableOnCommand vaut true ;
+    // - les messages envoyés par le bot avec ton compte (réponse AFK, auto-réponse, rappel...),
+    //   sinon la première réponse automatique couperait l'AFK aussitôt.
+    const estCommandeAfk = isCommand && /^afk(\s|$)/i.test(message.content.slice(P.length));
+    const commandeIgnoree = isCommand && !(config.afk && config.afk.disableOnCommand);
+    if (afk.active && !estCommandeAfk && !commandeIgnoree) {
+      // Délai : l'événement du message peut arriver avant que l'envoi soit enregistré comme venant du bot
+      setTimeout(() => {
+        if (!afk.active || client.state.botSent.has(message.id)) return;
+        afk.active = false;
+        afk.cooldowns.clear();
+        afkState.save(afk);
+        log.event('Mode AFK désactivé (tu as écrit un message).');
+      }, 1500);
     }
 
     if (!isCommand) {
@@ -276,17 +305,25 @@ client.on('messageCreate', async (message) => {
 
     const custom = (config.customAliases || {})[name];
     const cmd = client.commands.get(name) || client.commands.get(client.aliases.get(name)) || (custom && client.commands.get(custom));
-    if (!cmd) return;
+    if (!cmd) {
+      // Faute de frappe probable : on le dit dans la console, sans toucher au message
+      if (config.suggestions !== false) {
+        const proche = closest(name, [...client.commands.keys(), ...client.aliases.keys()]);
+        if (proche) log.info(`Commande inconnue : ${P}${name} (tu voulais dire ${P}${proche} ?)`);
+      }
+      return;
+    }
 
     // Cooldown optionnel par commande (cmd.cooldown en secondes)
-    if (cmd.cooldown) {
+    const delai = (config.cooldowns || {})[cmd.name] ?? cmd.cooldown; // réglable avec la commande cooldown
+    if (delai) {
       client.state.cooldowns = client.state.cooldowns || new Map();
       const prochain = client.state.cooldowns.get(cmd.name) || 0;
       if (Date.now() < prochain) {
         log.warn(`Cooldown actif : ${cmd.name} (${Math.ceil((prochain - Date.now()) / 1000)} s)`);
         return;
       }
-      client.state.cooldowns.set(cmd.name, Date.now() + cmd.cooldown * 1000);
+      client.state.cooldowns.set(cmd.name, Date.now() + delai * 1000);
     }
 
     // Commandes désactivées par l'utilisateur dans config.json (traffic.disabledCommands)
@@ -298,6 +335,8 @@ client.on('messageCreate', async (message) => {
     log.cmd(`${P}${cmd.name} ${args.join(' ')}`.trim());
     logger.write('commands', `${P}${cmd.name} ${args.join(' ')}`.trim(), { channelId: message.channelId, guildId: message.guild && message.guild.id }, { quiet: true });
     if (cmd.sensitive) audit(cmd.name, args.join(' '));
+    usage.record(cmd.name);
+    if (cmd.name !== 'again') client.state.lastCommand = { name: cmd.name, args: [...args] }; // pour la commande again
     await cmd.execute(client, message, args);
 
     // Suppression automatique de la réponse (config.autodelete.seconds > 0, catégories exclues possibles)

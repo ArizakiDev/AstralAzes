@@ -25,4 +25,8 @@ function imageFrom(message, args) {
   return url || null;
 }
 
-module.exports = { get, getJson, getText, getBuffer, imageFrom };
+// Adresses locales / privées : refusées pour les commandes qui ouvrent une URL donnée par l'utilisateur
+const PRIVE = /^(localhost|0\.0\.0\.0|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?$|.*\.local$)/i;
+const isPrivateHost = (hote) => PRIVE.test(hote);
+
+module.exports = { isPrivateHost, get, getJson, getText, getBuffer, imageFrom };

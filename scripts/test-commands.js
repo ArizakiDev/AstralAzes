@@ -63,6 +63,9 @@ const faux = () => ({
 });
 const client = { prefix: '+', user: { username: 'Test', id: '1' }, commands: new Map([...commandes].map(([n, v]) => [n, v.c])), aliases: new Map(), config: { rateLimit: { bulkDelayMs: 0, jitterMs: 0 }, traffic: { disabledCommands: [] }, customAliases: {} }, governor: { schedule: (_c, f) => f(), cfg: {} }, state: {} };
 
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const JWT_TEST = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: 'u1', exp: 4102444800 })}.sig`;
+
 // [commande, args, texte attendu dans la sortie]
 const SCENARIOS = [
   ['case', ['snake', 'Hello World'], 'hello_world'],
@@ -76,7 +79,19 @@ const SCENARIOS = [
   ['base64', ['enc', 'hello'], 'aGVsbG8='],
   ['help', [], 'commandes'],
   ['help', ['fun'], 'FUN'],
-  ['hug', [], 'Précise une cible']
+  ['hug', [], 'Précise une cible'],
+  ['base', ['ff', '16', '2'], '11111111'],
+  ['base', ['255'], 'ff'],
+  ['unicode', ['é'], 'U+00E9'],
+  ['regex', ['/(\\d+)/g', '|', 'a12', 'b345'], '345'],
+  ['palette', ['#ff0000'], '#00ffff'],
+  ['owo', ['hello', 'world'], 'hewwo'],
+  ['jwt', [JWT_TEST], 'HS256'],
+  ['horoscope', ['lion'], 'Lion'],
+  ['help', ['search', 'gif'], 'RECHERCHE'],
+  ['help', ['admin'], 'ADMINISTRATION'],
+  ['help', ['productivité'], 'PRODUCTIVITE'],
+  ['help', ['sur'], 'SURVEILLANCE']
 ];
 
 (async () => {

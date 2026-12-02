@@ -28,7 +28,8 @@
     "message": "💤 Je suis actuellement AFK ({reason}) depuis {since}. Je te répondrai dès mon retour.",
     "defaultReason": "indisponible",
     "cooldownSeconds": 60,
-    "maxRepliesPerMinute": 5
+    "maxRepliesPerMinute": 5,
+    "disableOnCommand": false
   },
   "rateLimit": {
     "deleteDelayMs": 1500,
@@ -86,5 +87,9 @@
   "update": {
     "checkOnStart": true,
     "repo": "ArizakiDev/AstralAzes"
-  }
+  },
+  "theme": "rose",
+  "suggestions": true,
+  "cooldowns": {},
+  "helpAliases": {}
 }

@@ -15,8 +15,8 @@ module.exports = {
     let user;
     try {
       user = await getUser(client, id);
-    } catch {
-      return errorBox(message, 'Utilisateur introuvable.');
+    } catch (err) {
+      return errorBox(message, `Utilisateur introuvable : ${err.message || err}`);
     }
 
     const flags = user.flags ? user.flags.toArray() : [];

@@ -6,7 +6,7 @@ const audit = require('../../utils/audit');
 
 module.exports = {
   name: 'audit',
-  aliases: ['journal'],
+  aliases: ['auditlog'],
   description: 'Affiche le journal d\'audit : commandes sensibles exécutées (logs/audit.log).',
   usage: 'audit [nombre=10]',
 

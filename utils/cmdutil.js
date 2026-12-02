@@ -8,12 +8,49 @@ const { TTLCache } = require('./cache');
 // Cache des profils utilisateurs (10 min) : évite de répéter les requêtes de profil.
 const profils = new TTLCache(10 * 60 * 1000, 200);
 
-// Récupère un utilisateur (profil complet, bannière incluse) via le cache puis le régulateur.
+// Récupère un utilisateur avec son profil (avatar, bannière), en essayant dans l'ordre :
+//  1. le cache de 10 min ;
+//  2. /users/@me pour soi-même ;
+//  3. /users/{id}/profile, l'endpoint du vrai client (demande un serveur ou un ami en commun) ;
+//  4. /users/{id}, réservé aux bots : tenté en dernier recours ;
+//  5. le cache de la bibliothèque (sans bannière).
+// GET /users/{id} est refusé aux comptes utilisateur, c'est pourquoi il ne passe plus en premier.
 async function getUser(client, id) {
   const connu = profils.get(id);
   if (connu) return connu;
-  const requete = () => client.users.fetch(id, { force: true });
-  const user = await (client.governor ? client.governor.schedule('read', requete) : requete());
+
+  const planifier = (fn) => (client.governor ? client.governor.schedule('read', fn) : fn());
+  let user = null;
+  let erreur = null;
+
+  if (id === client.user.id) {
+    try {
+      user = client.users._add(await planifier(() => client.api.users('@me').get()), true);
+    } catch (err) {
+      erreur = err;
+    }
+  }
+
+  if (!user) {
+    try {
+      const profil = await planifier(() => client.api.users(id).profile.get({ query: { with_mutual_guilds: false, with_mutual_friends_count: false } }));
+      if (profil && profil.user) user = client.users._add(profil.user, true);
+    } catch (err) {
+      erreur = err;
+    }
+  }
+
+  if (!user) {
+    try {
+      user = await planifier(() => client.users.fetch(id, { force: true }));
+    } catch (err) {
+      erreur = erreur || err;
+    }
+  }
+
+  if (!user) user = client.users.cache.get(id) || null;
+  if (!user) throw erreur || new Error('aucun profil accessible');
+
   profils.set(id, user);
   return user;
 }

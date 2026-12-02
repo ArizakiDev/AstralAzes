@@ -44,7 +44,14 @@ Le préfixe par défaut est `+`. Seul le compte connecté peut lancer des comman
 
 - `+help` liste les catégories, `+help <catégorie>` ses commandes, `+help <commande>` le détail.
 - `+reload` recharge les commandes sans redémarrer.
+- `+h <catégorie>` accepte le nom, un raccourci (`admin`, `eco`, `net`, `zik`, `util`, `sys`, `surv`, `prod`...), un début de nom (`+h sur`), avec ou sans accents. `+h alias add <raccourci> <catégorie>` ajoute les tiens, `+h alias list` montre tout.
+- `+help search <mot>` cherche une commande par mot-clé.
+- `+afk [raison]` active le mode AFK (sauvegardé : il survit à un redémarrage), `+afk off` le coupe, `+afk status` l'affiche. Il se coupe quand tu écris un message normal ; les commandes ne le coupent pas, sauf si `afk.disableOnCommand` vaut `true`.
 - `+prefix`, `+autodelete`, `+disable` / `+enable`, `+alias` règlent le bot et écrivent dans `config.json`.
+- `+config get|set <chemin> <valeur>` modifie n'importe quelle valeur simple de `config.json` (par exemple `+config set afk.cooldownSeconds 30`). Le launcher a le même éditeur (option 17).
+- `+cooldown <commande> <secondes>` limite la fréquence d'une commande, `+ignore add <user>` coupe les réponses automatiques pour quelqu'un, `+theme <couleur>` change la couleur des titres.
+- `+topcmds` classe tes commandes les plus utilisées, `+again` relance la dernière, `+devmode on` recharge les commandes dès qu'un fichier change.
+- Une commande mal tapée est signalée dans la console avec une suggestion (`suggestions` dans `config.json`).
 - `+safemode on` réduit les débits d'actions de moitié.
 
 Catégories : Administration, Automatisation, Economie, Fun, Gifs, Gestion, Internet, Jeux, Memes, Musique, Outils, Productivite, Profil, Surveillance, Systeme, Texte, Utilitaires.

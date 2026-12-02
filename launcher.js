@@ -814,6 +814,63 @@ async function viewLogs() {
   }
 }
 
+// Éditeur d'options : toutes les valeurs simples (texte, nombre, oui/non) de config.json, page par page
+function feuilles(obj, prefixe = '') {
+  const out = [];
+  for (const [k, v] of Object.entries(obj)) {
+    const chemin = prefixe ? `${prefixe}.${k}` : k;
+    if (v && typeof v === 'object' && !Array.isArray(v)) out.push(...feuilles(v, chemin));
+    else if (['string', 'number', 'boolean'].includes(typeof v)) out.push([chemin, v]);
+  }
+  return out;
+}
+
+async function editConfig() {
+  const PAR_PAGE = 14;
+  let page = 0;
+  for (;;) {
+    banner();
+    const cfg = readConfig();
+    const liste = feuilles(cfg);
+    const pages = Math.ceil(liste.length / PAR_PAGE);
+    page = Math.min(Math.max(page, 0), pages - 1);
+    console.log(bold(`  Options de config.json - page ${page + 1}/${pages}\n`));
+    liste.slice(page * PAR_PAGE, (page + 1) * PAR_PAGE).forEach(([chemin, v], i) => {
+      const valeur = typeof v === 'boolean' ? (v ? green('oui') : gray('non')) : cyan(String(v).slice(0, 40) || gray('(vide)'));
+      console.log(`  ${cyan(String(page * PAR_PAGE + i + 1).padStart(3))}. ${chemin.padEnd(34)} ${valeur}`);
+    });
+    console.log(`\n  ${gray('numéro = modifier   n = page suivante   p = page précédente   0 = retour')}\n`);
+
+    const choix = (await ask('  Choix : ')).toLowerCase();
+    if (choix === '0' || choix === '') return;
+    if (choix === 'n') { page++; continue; }
+    if (choix === 'p') { page--; continue; }
+
+    const entree = liste[parseInt(choix, 10) - 1];
+    if (!entree) continue;
+    const [chemin, actuelle] = entree;
+    const saisie = await ask(`  ${chemin} [${actuelle}] → nouvelle valeur (vide = annuler) : `);
+    if (saisie === '') continue;
+
+    let nouvelle;
+    if (typeof actuelle === 'boolean') nouvelle = /^(true|on|oui|o|1)$/i.test(saisie) ? true : /^(false|off|non|n|0)$/i.test(saisie) ? false : undefined;
+    else if (typeof actuelle === 'number') nouvelle = Number.isFinite(Number(saisie.replace(',', '.'))) ? Number(saisie.replace(',', '.')) : undefined;
+    else nouvelle = saisie;
+    if (nouvelle === undefined) {
+      console.log(red('\n  ✖ Valeur invalide pour ce type.'));
+      await pause();
+      continue;
+    }
+
+    // Écrit dans l'objet chargé puis sur le disque
+    const morceaux = chemin.split('.');
+    let cible = cfg;
+    for (const m of morceaux.slice(0, -1)) cible = cible[m];
+    cible[morceaux[morceaux.length - 1]] = nouvelle;
+    writeConfig(cfg);
+  }
+}
+
 // Menu principal
 
 async function main() {
@@ -846,7 +903,7 @@ async function main() {
     console.log(`  ${bold('Configuration')}`);
     console.log(`  ${cyan('3')}. Préfixe          ${cyan('4')}. Commandes on/off    ${cyan('5')}. Rich Presence`);
     console.log(`  ${cyan('6')}. Webhook de logs  ${cyan('9')}. Logs              ${cyan('10')}. RPC Studio`);
-    console.log(`  ${cyan('13')}. Mode prudent (${cfg.safeMode ? green('on') : gray('off')})\n`);
+    console.log(`  ${cyan('13')}. Mode prudent (${cfg.safeMode ? green('on') : gray('off')})   ${cyan('17')}. Options (config.json)\n`);
     console.log(`  ${bold('Maintenance')}`);
     console.log(`  ${cyan('7')}. Dépendances     ${cyan('8')}. Diagnostic        ${cyan('14')}. Mise à jour (git)`);
     console.log(`  ${cyan('15')}. Sauvegarde / restauration config   ${cyan('16')}. Voir logs & audit`);
@@ -870,6 +927,7 @@ async function main() {
       case '14': await updateProject(); break;
       case '15': await backupMenu(); break;
       case '16': await viewLogs(); break;
+      case '17': await editConfig(); break;
       case '0': closeRl(); return;
       default: break;
     }

@@ -15,16 +15,22 @@ module.exports = {
     let user;
     try {
       user = await getUser(client, id); // force : nécessaire pour obtenir la bannière
-    } catch {
-      return errorBox(message, 'Utilisateur introuvable.');
+    } catch (err) {
+      return errorBox(message, `Utilisateur introuvable : ${err.message || err}`);
     }
 
     const avatar = user.displayAvatarURL({ dynamic: true, size: 4096, format: 'png' });
-    const banniere = user.bannerURL({ dynamic: true, size: 4096, format: 'png' });
+    let banniere = null;
+    let banniereIndisponible = false;
+    try {
+      banniere = user.bannerURL({ dynamic: true, size: 4096, format: 'png' });
+    } catch {
+      banniereIndisponible = true; // profil non chargé en entier : la bannière est inconnue
+    }
 
     // Liens en texte brut (hors bloc de code) pour que Discord affiche l'aperçu
     let texte = `**Avatar de ${user.tag}**\n${avatar}`;
-    texte += banniere ? `\n**Bannière**\n${banniere}` : '\n*(aucune bannière)*';
+    texte += banniere ? `\n**Bannière**\n${banniere}` : banniereIndisponible ? '\n*(bannière non disponible : aucun serveur ni ami en commun)*' : '\n*(aucune bannière)*';
     return respond(message, texte);
   }
 };

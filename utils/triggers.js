@@ -37,6 +37,7 @@ const dernierEnvoi = new Map(); // règle+salon -> timestamp
 async function handleMessage(client, message) {
   try {
     if (message.author.bot || !message.content) return;
+    if (((client.config.users || {}).ignored || []).includes(message.author.id)) return;
     const texte = message.content;
 
     // ---- Mots-clés ----
